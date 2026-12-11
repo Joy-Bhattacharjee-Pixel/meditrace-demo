@@ -1,88 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import {
-  Activity, ArrowLeftRight, BadgeCheck, Bell, Boxes, Building2,
-  Check, ChevronDown, CircleHelp, ClipboardCheck, FileCheck2,
-  Fingerprint, Home, LogOut, Menu, PackageCheck, Pill, Plus,
-  QrCode, ScanLine, Search, Settings, ShieldCheck, Store,
-  Truck, User, Users, X, Clock3, UserPlus, Mail, MapPin, Save,
-  CheckCircle2, Database, LockKeyhole, SlidersHorizontal, Eye, EyeOff,
-  LogIn, KeyRound, Factory, ChevronRight
-} from 'lucide-react';
+import {Activity, ArrowLeftRight, BadgeCheck, Bell, Boxes, Building2, Check, ChevronDown, CircleHelp, ClipboardCheck, FileCheck2, Fingerprint, Home, LogOut, Menu, PackageCheck, Pill, Plus, QrCode, ScanLine, Search, Settings, ShieldCheck, Store, Truck, User, Users, X, Clock3, UserPlus, Mail, MapPin, Save, CheckCircle2, Database, LockKeyhole, SlidersHorizontal, Eye, EyeOff, LogIn, KeyRound, Factory, ChevronRight, Download, RotateCcw, AlertTriangle} from 'lucide-react';
+import {roleProfiles,demoAccounts,demoPassword,storageKey,sessionKey,readDemo,readUser,createSeed,dateISO,dateLabel,timeLabel,fmt,newID,timestamp,isPending,isExpired,licenceStatus,matches,verifyMedicine,recordCheck,transferCandidates,canReceive,submitTransfer,resolveTransfer,dispense,addRecord,audit,unitUsable,drugLicenceStatus,drugLicenceValid,productName,registerDrug,setDrugStatus,issueDrugLicence,changeDrugLicence} from './demo-data.js';
+import {VerifyDrawer,PublicPage,QRLabel} from './verification.jsx';
+import {buildDashboard,roleView,isNetworkRole} from './role-dashboard.js';
+import {StatusPill,SectionTitle,SearchBox,Filter,Empty,exportCSV,download,Export,Dialog,Fields,FormActions,ErrorMessage,Details} from './ui.jsx';
+import {DrugRegistryPage,DrugLicencesPage,BatchesPage,SalesPage,BatchModal,UnitTransferModal} from './traceability-pages.jsx';
+import {AuditPage,VerificationLogsPage} from './audit-pages.jsx';
 import './styles.css';
-
-const navItems = [
-  { id: 'dashboard', label: 'Overview', icon: Home },
-  { id: 'medicines', label: 'Medicines', icon: Pill },
-  { id: 'transfers', label: 'Transfers', icon: ArrowLeftRight, badge: 3 },
-  { id: 'licenses', label: 'Licences', icon: FileCheck2 },
-  { id: 'partners', label: 'Supply partners', icon: Building2 },
-];
-
-const managementItems = [
-  { id: 'team', label: 'Team & access', icon: Users },
-  { id: 'settings', label: 'Settings', icon: Settings },
-];
-
-const roleProfiles = {
-  administrator: { label:'Administrator', short:'Admin', description:'Full platform and access management', pages:['dashboard','medicines','transfers','licenses','partners','team','settings'], canBatch:true, canTransfer:true, canLicence:true, canPartner:true },
-  regulator: { label:'Government regulator', short:'Regulator', description:'Licensing, inspection and audit access', pages:['dashboard','medicines','transfers','licenses','partners'], canBatch:false, canTransfer:false, canLicence:true, canPartner:true },
-  manufacturer: { label:'Manufacturer', short:'Manufacturer', description:'Batch registration and outbound custody', pages:['dashboard','medicines','transfers','partners'], canBatch:true, canTransfer:true, canLicence:false, canPartner:false },
-  pharmacy: { label:'Licensed pharmacy', short:'Pharmacy', description:'Receipt, verification and dispensing', pages:['dashboard','medicines','transfers','partners'], canBatch:false, canTransfer:true, canLicence:false, canPartner:false },
-};
-
-const demoAccounts = [
-  { role:'administrator', name:'Sarah Bennett', initials:'SB', email:'admin@medtrace.demo', organisation:'UK Medicines Authority' },
-  { role:'regulator', name:'James Okafor', initials:'JO', email:'regulator@medtrace.demo', organisation:'UK Medicines Authority' },
-  { role:'manufacturer', name:'Amelia Hughes', initials:'AH', email:'manufacturer@medtrace.demo', organisation:'WCK Manufacturing UK' },
-  { role:'pharmacy', name:'Daniel Morris', initials:'DM', email:'pharmacy@medtrace.demo', organisation:'GreenCross Pharmacy' },
-];
-
-const demoPassword = 'Demo@123';
-
-const initialMedicines = [
-  { name: 'Amoxicillin 500 mg', id: 'MED-8F4A-92CD-71B0', batch: 'AMX-240901', owner: 'GreenCross Pharmacy', status: 'In stock', date: '08 Dec 2026' },
-  { name: 'Atorvastatin 20 mg', id: 'MED-2C91-76EF-A305', batch: 'ATV-241114', owner: 'Northline Distribution', status: 'In transit', date: '08 Dec 2026' },
-  { name: 'Metformin 500 mg', id: 'MED-7D20-11BA-C934', batch: 'MET-240827', owner: 'HealthFirst Pharmacy', status: 'Dispensed', date: '07 Dec 2026' },
-  { name: 'Azithromycin 250 mg', id: 'MED-5A18-40ED-F219', batch: 'AZI-241120', owner: 'Central Medical Depot', status: 'In stock', date: '07 Dec 2026' },
-];
-
-const activities = [
-  { icon: PackageCheck, title: 'Batch released', text: 'Amoxicillin 500 mg · AMX-240901', time: '12 min ago', tone: 'green' },
-  { icon: Truck, title: 'Custody transfer completed', text: 'Northline Distribution → GreenCross Pharmacy', time: '38 min ago', tone: 'blue' },
-  { icon: BadgeCheck, title: 'Licence renewed', text: 'WCK Manufacturing · LIC-MFG-2094', time: '2 hrs ago', tone: 'violet' },
-  { icon: ScanLine, title: 'Consumer verification', text: 'Metformin 500 mg verified in Manchester', time: '3 hrs ago', tone: 'amber' },
-];
-
-const initialLicenses = [
-  { holder: 'WCK Manufacturing UK', type: 'Manufacturer', number: 'LIC-MFG-2094', scope: '7 drug types', expiry: '30 Nov 2027', status: 'Active' },
-  { holder: 'Northline Distribution', type: 'Wholesaler', number: 'LIC-DST-1182', scope: 'National', expiry: '18 Jun 2027', status: 'Active' },
-  { holder: 'GreenCross Pharmacy', type: 'Pharmacy', number: 'LIC-PHM-4821', scope: 'Retail', expiry: '22 Feb 2027', status: 'Review due' },
-];
-
-const initialTransfers = [
-  { id: 'TRF-20491', medicine: 'Amoxicillin 500 mg', batch: 'AMX-240901', from: 'WCK Manufacturing UK', to: 'Northline Distribution', qty: '4,800 units', date: '10 Dec 2026', status: 'Completed' },
-  { id: 'TRF-20488', medicine: 'Atorvastatin 20 mg', batch: 'ATV-241114', from: 'Northline Distribution', to: 'GreenCross Pharmacy', qty: '240 units', date: '10 Dec 2026', status: 'In transit' },
-  { id: 'TRF-20472', medicine: 'Metformin 500 mg', batch: 'MET-240827', from: 'HealthFirst Pharmacy', to: 'Consumer · Verified sale', qty: '1 unit', date: '09 Dec 2026', status: 'Completed' },
-  { id: 'TRF-20463', medicine: 'Azithromycin 250 mg', batch: 'AZI-241120', from: 'Central Medical Depot', to: 'CityCare Pharmacy', qty: '180 units', date: '09 Dec 2026', status: 'Awaiting receipt' },
-];
-
-const initialPartners = [
-  { name: 'WCK Manufacturing UK', type: 'Manufacturer', location: 'Wrexham, Wales', licence: 'LIC-MFG-2094', units: '42,680', status: 'Verified' },
-  { name: 'Northline Distribution', type: 'Wholesaler', location: 'Leeds, England', licence: 'LIC-DST-1182', units: '36,214', status: 'Verified' },
-  { name: 'GreenCross Pharmacy', type: 'Pharmacy', location: 'Manchester, England', licence: 'LIC-PHM-4821', units: '8,420', status: 'Verified' },
-  { name: 'HealthFirst Pharmacy', type: 'Pharmacy', location: 'Birmingham, England', licence: 'LIC-PHM-3917', units: '6,105', status: 'Review due' },
-  { name: 'Central Medical Depot', type: 'Distributor', location: 'London, England', licence: 'LIC-DST-2510', units: '18,906', status: 'Verified' },
-];
-
-const initialTeam = [
-  { name: 'Sarah Bennett', initials: 'SB', email: 'sarah.bennett@ukma.demo', role: 'Compliance officer', access: 'Administrator', status: 'Active' },
-  { name: 'James Okafor', initials: 'JO', email: 'james.okafor@ukma.demo', role: 'Senior inspector', access: 'Regulator', status: 'Active' },
-  { name: 'Emma Wilson', initials: 'EW', email: 'emma.wilson@ukma.demo', role: 'Licence manager', access: 'Editor', status: 'Active' },
-  { name: 'Tom Reynolds', initials: 'TR', email: 'tom.reynolds@ukma.demo', role: 'Audit analyst', access: 'Viewer', status: 'Invited' },
-];
-
-function LoginScreen({ onLogin }) {
+const navItems=[{id:'dashboard',label:'Overview',icon:Home},{id:'drugs',label:'Drug registry',icon:ClipboardCheck},{id:'drugLicences',label:'Drug licences',icon:FileCheck2},{id:'batches',label:'Production batches',icon:Factory},{id:'medicines',label:'Medicine units',icon:Fingerprint},{id:'transfers',label:'Ownership transfers',icon:ArrowLeftRight},{id:'sales',label:'Sales & dispensing',icon:Store},{id:'licenses',label:'Organisation licences',icon:BadgeCheck},{id:'partners',label:'Supply partners',icon:Building2},{id:'checks',label:'Verification logs',icon:ShieldCheck},{id:'audit',label:'Audit history',icon:Activity}];
+const managementItems=[{id:'team',label:'Team & access',icon:Users},{id:'settings',label:'Settings',icon:Settings}];
+function LoginScreen({ onLogin, onPublic }) {
   const [email, setEmail] = useState('admin@medtrace.demo');
   const [password, setPassword] = useState(demoPassword);
   const [showPassword, setShowPassword] = useState(false);
@@ -93,15 +21,16 @@ function LoginScreen({ onLogin }) {
   return <main className="login-page">
     <section className="login-story">
       <Logo/>
-      <div className="story-content"><p className="login-kicker">Secure pharmaceutical traceability</p><h1>One trusted record for every medicine.</h1><p>Protect the supply chain from manufacture to final sale with verified identities, accountable custody and role-based access.</p>
-        <div className="trust-list"><span><ShieldCheck/><b>Verified organisations</b><small>Only licensed participants enter the network.</small></span><span><Fingerprint/><b>Immutable audit history</b><small>Every action is attributed and timestamped.</small></span><span><KeyRound/><b>Least-privilege access</b><small>Each role sees only the tools it needs.</small></span></div>
+      <div className="story-content"><p className="login-kicker">Pharmaceutical traceability demo</p><h1>One trusted record for every medicine.</h1><p>Protect the supply chain from manufacture to final sale with verified identities, accountable custody and role-based access.</p>
+        <div className="trust-list"><span><ShieldCheck/><b>Verified organisations</b><small>Illustrative licensing and partner records.</small></span><span><Fingerprint/><b>Recorded audit history</b><small>Demo actions have recorded actors and times.</small></span><span><KeyRound/><b>Least-privilege access</b><small>Explore simulated access by role.</small></span></div>
       </div>
       <p className="login-footnote">MedTrace demonstration · Illustrative data only</p>
     </section>
-    <section className="login-panel"><div className="login-box"><span className="login-shield"><LockKeyhole/></span><p className="eyebrow">Authorised access</p><h2>Welcome back</h2><p className="login-copy">Sign in to your organisation’s secure workspace.</p>
-      <form onSubmit={submit}><label><span>Work email</span><div className="login-input"><Mail/><input type="email" value={email} onChange={e=>{setEmail(e.target.value);setError('')}}/></div></label><label><span>Password</span><div className="login-input"><LockKeyhole/><input type={showPassword?'text':'password'} value={password} onChange={e=>{setPassword(e.target.value);setError('')}}/><button type="button" aria-label={showPassword?'Hide password':'Show password'} onClick={()=>setShowPassword(v=>!v)}>{showPassword?<EyeOff/>:<Eye/>}</button></div></label>{error && <div className="login-error">{error}</div>}<button className="login-submit" type="submit"><LogIn/>Sign in securely</button></form>
-      <div className="demo-divider"><span>Demo roles</span></div><div className="role-picker">{demoAccounts.map(a => { const meta=roleProfiles[a.role]; return <button key={a.role} className={selected?.role===a.role?'selected':''} onClick={()=>choose(a)}><span className={`role-symbol ${a.role}`}>{a.role==='administrator'?<ShieldCheck/>:a.role==='regulator'?<BadgeCheck/>:a.role==='manufacturer'?<Factory/>:<Store/>}</span><span><strong>{meta.label}</strong><small>{a.organisation}</small></span><ChevronRight/></button>})}</div>
+    <section className="login-panel"><div className="login-box"><span className="login-shield"><LockKeyhole/></span><p className="eyebrow">Presentation mode</p><h2>Welcome back</h2><p className="login-copy">Choose a fictional organisation to explore the demo.</p>
+      <form onSubmit={submit}><label><span>Work email</span><div className="login-input"><Mail/><input type="email" value={email} onChange={e=>{setEmail(e.target.value);setError('')}}/></div></label><label><span>Password</span><div className="login-input"><LockKeyhole/><input type={showPassword?'text':'password'} value={password} onChange={e=>{setPassword(e.target.value);setError('')}}/><button type="button" aria-label={showPassword?'Hide password':'Show password'} onClick={()=>setShowPassword(v=>!v)}>{showPassword?<EyeOff/>:<Eye/>}</button></div></label>{error && <div className="login-error">{error}</div>}<button className="login-submit" type="submit"><LogIn/>Enter demo workspace</button></form>
+      <div className="demo-divider"><span>Demo roles</span></div><div className="role-picker">{demoAccounts.map(a => { const meta=roleProfiles[a.role]; return <button key={a.role} className={selected?.role===a.role?'selected':''} onClick={()=>choose(a)}><span className={`role-symbol ${a.role}`}>{a.role==='administrator'?<ShieldCheck/>:a.role==='regulator'?<BadgeCheck/>:a.role==='manufacturer'?<Factory/>:a.role==='distributor'?<Truck/>:<Store/>}</span><span><strong>{meta.label}</strong><small>{a.organisation}</small></span><ChevronRight/></button>})}</div>
       <div className="demo-credentials"><span>Demo password</span><code>{demoPassword}</code></div>
+      <button className="secondary public-login" onClick={onPublic}><QrCode size={16}/>Open public verification</button>
     </div></section>
   </main>;
 }
@@ -110,32 +39,30 @@ function Logo() {
   return <div className="logo"><span className="logo-mark"><ShieldCheck size={22} /></span><span>med<span>trace</span></span></div>;
 }
 
-function StatusPill({ status }) {
-  const cls = status.toLowerCase().replaceAll(' ', '-');
-  return <span className={`status ${cls}`}><i />{status}</span>;
-}
 
-function Sidebar({ active, setActive, open, close, user, permissions, onLogout }) {
+
+function Sidebar({ active, setActive, open, close, user, permissions, onLogout, pending, onSwitch }) {
   return <>
     <aside className={`sidebar ${open ? 'open' : ''}`}>
-      <div className="side-head"><Logo /><button className="icon-button close-side" onClick={close}><X size={20} /></button></div>
+      <div className="side-head"><Logo /><button className="icon-button close-side" aria-label="Close navigation" onClick={close}><X size={20} /></button></div>
       <div className="org-card">
         <span className="org-icon"><Building2 size={18} /></span>
         <div><strong>{user.organisation}</strong><small>{permissions.label} workspace</small></div>
         <ChevronDown size={16} />
       </div>
+      <label className="side-role"><span>Switch demo role</span><select aria-label="Switch demo role" value={user.role} onChange={e=>onSwitch(e.target.value)}>{demoAccounts.map(a=><option key={a.role} value={a.role}>{roleProfiles[a.role].label}</option>)}</select></label>
       <nav>
         <p className="nav-label">Workspace</p>
-        {navItems.filter(item => permissions.pages.includes(item.id)).map(({ id, label, icon: Icon, badge }) =>
+        {navItems.filter(item => permissions.pages.includes(item.id)).map(({ id, label, icon: Icon }) =>
           <button key={id} className={active === id ? 'active' : ''} onClick={() => { setActive(id); close(); }}>
-            <Icon size={19} /><span>{label}</span>{badge && <b>{badge}</b>}
+            <Icon size={19} /><span>{label}</span>{id==='transfers' && pending>0 && <b>{pending}</b>}
           </button>
         )}
         {managementItems.some(item => permissions.pages.includes(item.id)) && <p className="nav-label second">Management</p>}
         {managementItems.filter(item => permissions.pages.includes(item.id)).map(({id,label,icon:Icon}) => <button key={id} className={active === id ? 'active' : ''} onClick={() => { setActive(id); close(); }}><Icon size={19}/><span>{label}</span></button>)}
       </nav>
       <div className="side-foot">
-        <div className="system-health"><span><Activity size={15} />System health</span><strong><i />Operational</strong></div>
+        <div className="system-health"><span><Activity size={15} />Demo environment</span><strong><i />Local</strong></div>
         <div className="profile"><span className="avatar">{user.initials}</span><div><strong>{user.name}</strong><small>{permissions.short}</small></div><button aria-label="Sign out" title="Sign out" onClick={onLogout}><LogOut size={17}/></button></div>
       </div>
     </aside>
@@ -143,206 +70,100 @@ function Sidebar({ active, setActive, open, close, user, permissions, onLogout }
   </>;
 }
 
-function Header({ openSidebar, onVerify, permissions }) {
-  return <header className="topbar">
-    <button className="icon-button menu" onClick={openSidebar}><Menu size={22} /></button>
-    <div className="top-search"><Search size={18} /><input aria-label="Global search" placeholder="Search UUID, batch or organisation..." /><kbd>⌘ K</kbd></div>
-    <div className="top-actions">
-      <span className="role-chip"><ShieldCheck size={14}/>{permissions.short}</span>
-      <button className="public-link" onClick={onVerify}><QrCode size={17} />Public verification</button>
-      <button className="icon-button has-dot"><Bell size={20} /></button>
-      <button className="help"><CircleHelp size={19} /><span>Help centre</span></button>
-    </div>
-  </header>;
-}
 
-function MetricCard({ icon: Icon, label, value, detail, trend, tone }) {
-  return <article className="metric-card">
-    <div className={`metric-icon ${tone}`}><Icon size={21} /></div>
-    <div className="metric-label">{label}</div>
-    <strong className="metric-value">{value}</strong>
-    <div className="metric-detail">{trend && <span>{trend}</span>}{detail}</div>
-    <div className={`spark ${tone}`}><i /><i /><i /><i /><i /><i /><i /><i /></div>
-  </article>;
-}
 
-function Overview({ onVerify, onTransfer, medicines, permissions, user }) {
+
+function Header({openSidebar,onPublic,onSearch,onNotifications,onHelp,permissions,unread}){const [query,setQuery]=useState('');return <header className="topbar"><button className="icon-button menu" aria-label="Open navigation" onClick={openSidebar}><Menu size={22}/></button><form className="top-search" onSubmit={e=>{e.preventDefault();onSearch(query);}}><Search size={18}/><input aria-label="Global search" placeholder="Search UUID, batch or organisation..." value={query} onChange={e=>setQuery(e.target.value)}/><button type="submit" aria-label="Run global search"><Search size={16}/></button></form><div className="top-actions"><span className="role-chip"><ShieldCheck size={14}/>{permissions.short}</span><button className="public-link" aria-label="Public verification" onClick={onPublic}><QrCode size={17}/>Public verification</button><button className={`icon-button ${unread?'has-dot':''}`} aria-label="Notifications" onClick={onNotifications}><Bell size={20}/></button><button className="help" aria-label="Help centre" onClick={onHelp}><CircleHelp size={19}/><span>Help centre</span></button></div></header>}
+function MetricCard({icon:Icon,label,value,detail,tone,onClick}){return <button className="metric-card metric-button" onClick={onClick}><div className={`metric-icon ${tone}`}><Icon size={21}/></div><div className="metric-label">{label}</div><strong className="metric-value">{value}</strong><div className="metric-detail">{detail}</div></button>}
+
+
+
+
+
+
+function medStatus(m,data){return m.flagged||(data&&data.drugs.some(d=>d.id===m.drugId&&d.status==='Suspended'))?'Flagged':isExpired(m)?'Expired':m.status==='Dispensed'?'Sold':m.status;}
+function MedicineTable({rows,onDetails,data}){const [page,setPage]=useState(0);const perPage=20,last=Math.max(0,Math.ceil(rows.length/perPage)-1),current=Math.min(page,last);return rows.length?<><div className="table-wrap"><table><thead><tr><th>Medicine</th><th>Individual UUID</th><th>Batch / unit</th><th>Current custodian</th><th>Status</th><th>Updated</th><th>Action</th></tr></thead><tbody>{rows.slice(current*perPage,(current+1)*perPage).map(m=><tr key={m.id}><td><span className="medicine-name"><span><Pill size={17}/></span><strong>{m.name}</strong></span></td><td><code className="uuid-code">{m.id}</code></td><td><span className="stacked"><strong>{m.batch}</strong><small>Unit {m.serial}</small></span></td><td>{m.owner}</td><td><StatusPill status={medStatus(m,data)}/></td><td>{m.date}</td><td><button className="text-button" onClick={()=>onDetails(m.id)}>View / QR</button></td></tr>)}</tbody></table></div>{last>0&&<div className="pagination"><small>Showing {current*perPage+1}–{Math.min(rows.length,(current+1)*perPage)} of {fmt(rows.length)}</small><button className="secondary compact" disabled={!current} onClick={()=>setPage(current-1)}>Previous</button><button className="secondary compact" disabled={current===last} onClick={()=>setPage(current+1)}>Next</button></div>}</>:<Empty/>}
+const dashboardIcons={pill:Pill,transfer:ArrowLeftRight,licence:FileCheck2,users:Users,clock:Clock3,alert:AlertTriangle,shield:ShieldCheck,factory:Factory,truck:Truck,boxes:Boxes,store:Store,user:User,audit:ClipboardCheck,scan:ScanLine,plus:Plus};
+function Overview({data,user,permissions,onAction,onDetails}){
+  const [period,setPeriod]=useState('Last 30 days');
+  const dashboard=buildDashboard(data,user,period);
+  const total=dashboard.bars.reduce((sum,b)=>sum+b.value,0);
+  function actionButton(item,style){if(!item)return null;const Icon=dashboardIcons[item.icon];return <button className={style} onClick={()=>onAction(item.action)}><Icon size={18}/>{item.label}</button>;}
   return <>
-    <section className="page-title">
-      <div><p className="eyebrow">Wednesday, 10 December · {permissions.label}</p><h1>Good morning, {user.name.split(' ')[0]}</h1><p>Here’s what’s happening across the medicine supply chain.</p></div>
-      <div className="title-actions"><button className="secondary" onClick={onVerify}><ScanLine size={18} />Verify medicine</button>{permissions.canTransfer && <button className="primary" onClick={onTransfer}><Plus size={18} />New transfer</button>}</div>
-    </section>
-    <section className="metrics">
-      <MetricCard icon={Pill} label="Medicine units" value="128,492" trend="↑ 12.4%" detail="vs last month" tone="teal" />
-      <MetricCard icon={ArrowLeftRight} label="Transfers this month" value="8,204" trend="↑ 8.7%" detail="vs last month" tone="blue" />
-      <MetricCard icon={FileCheck2} label="Active licences" value="342" trend="+18" detail="issued this month" tone="violet" />
-      <MetricCard icon={ShieldCheck} label="Verification rate" value="99.82%" trend="↑ 0.3%" detail="authentic units" tone="amber" />
-    </section>
-    <section className="dashboard-grid">
-      <article className="panel flow-panel">
-        <div className="panel-head"><div><h2>Supply chain flow</h2><p>Units by current custody stage</p></div><button className="select-button">Last 30 days <ChevronDown size={16} /></button></div>
-        <div className="flow-chart">
-          <div className="flow-step"><span className="flow-icon factory"><Building2 /></span><div><strong>42,680</strong><small>Manufactured</small></div></div>
-          <div className="flow-line"><i style={{width:'92%'}} /></div>
-          <div className="flow-step"><span className="flow-icon transit"><Truck /></span><div><strong>36,214</strong><small>In distribution</small></div></div>
-          <div className="flow-line"><i style={{width:'74%'}} /></div>
-          <div className="flow-step"><span className="flow-icon retail"><Store /></span><div><strong>28,906</strong><small>At pharmacy</small></div></div>
-          <div className="flow-line"><i style={{width:'55%'}} /></div>
-          <div className="flow-step"><span className="flow-icon consumer"><User /></span><div><strong>20,692</strong><small>Dispensed</small></div></div>
-        </div>
-        <div className="flow-summary"><span><i className="dot green" />95.8% on schedule</span><span><i className="dot amber" />3.6% delayed</span><span><i className="dot red" />0.6% flagged</span></div>
-      </article>
-      <article className="panel activity-panel">
-        <div className="panel-head"><div><h2>Live activity</h2><p>Latest network events</p></div><button className="text-button">View audit log</button></div>
-        <div className="activity-list">{activities.map(({icon: Icon, title, text, time, tone}) => <div className="activity-row" key={title}>
-          <span className={`activity-icon ${tone}`}><Icon size={18} /></span><div><strong>{title}</strong><p>{text}</p></div><time>{time}</time>
-        </div>)}</div>
-      </article>
-    </section>
-    <article className="panel medicine-panel">
-      <div className="panel-head"><div><h2>Recently tracked medicines</h2><p>Latest medicine records added or updated</p></div><button className="text-button">View all medicines</button></div>
-      <div className="table-wrap"><table><thead><tr><th>Medicine</th><th>Unique identifier</th><th>Batch</th><th>Current custodian</th><th>Status</th><th>Updated</th></tr></thead>
-      <tbody>{medicines.map((m) => <tr key={m.id}><td><span className="medicine-name"><span><Pill size={17} /></span><strong>{m.name}</strong></span></td><td><code>{m.id}</code></td><td>{m.batch}</td><td>{m.owner}</td><td><StatusPill status={m.status} /></td><td>{m.date}</td></tr>)}</tbody></table></div>
-    </article>
+    <section className="page-title role-dashboard-title"><div><p className="eyebrow">{dateLabel(dateISO())} · {permissions.label}</p><h1>{dashboard.title}</h1><p>Welcome, {user.name.split(' ')[0]}. {dashboard.description}</p></div><div className="title-actions">{actionButton(dashboard.secondary,'secondary')}{actionButton(dashboard.primary,'primary')}</div></section>
+    <div className="demo-toolbar role-dashboard-toolbar"><div className="dashboard-scope"><span className="scope-icon"><Building2 size={17}/></span><div><strong>{dashboard.scope}</strong><small><span className="demo-dot"/>Illustrative demo · browser-local records</small></div></div><div className="dashboard-period"><Filter label="Dashboard period" value={period} onChange={setPeriod} options={['Last 7 days','Last 30 days','All time']}/><small>{dashboard.periodNote}</small></div></div>
+    <section className="metrics" aria-label={`${permissions.label} key metrics`}>{dashboard.metrics.map(m=><MetricCard key={m.label} icon={dashboardIcons[m.icon]} label={m.label} value={m.value} detail={m.detail} tone={m.tone} onClick={()=>onAction(m.action)}/>)}</section>
+    <section className="dashboard-grid"><article className="panel flow-panel"><div className="panel-head"><div><h2>{dashboard.chartTitle}</h2><p>{dashboard.chartText}</p></div></div><div className="demo-chart">{dashboard.bars.map(({label,icon,tone,value,action})=>{const Icon=dashboardIcons[icon];return <button className="chart-row" key={label} onClick={()=>onAction(action)}><span className={`flow-icon ${tone}`}><Icon/></span><div><span><strong>{label}</strong><b>{fmt(value)}</b></span><div className="chart-track"><i style={{width:`${total?value/total*100:0}%`}}/></div></div></button>})}</div><div className="flow-summary role-flow-summary">{dashboard.summary.map(item=><span key={item.label}><i className={`dot ${item.tone}`}/>{item.label}</span>)}</div></article>
+    <article className="panel activity-panel"><div className="panel-head"><div><h2>{dashboard.activityTitle}</h2><p>{dashboard.activityText}</p></div><button className="text-button" onClick={()=>onAction('audit')}>View audit log</button></div><div className="activity-list">{dashboard.events.length?dashboard.events.map(e=><div className="activity-row" key={e.id}><span className={`activity-icon ${e.kind==='counterfeit'?'amber':'green'}`}><Activity size={18}/></span><div><strong>{e.title}</strong><p>{e.detail}</p></div><time>{timeLabel(e.at)}</time></div>):<div className="dashboard-empty"><Activity size={24}/><strong>No activity in this period</strong><p>New relevant demo actions will appear here.</p></div>}</div></article></section>
+    <article className="panel medicine-panel"><div className="panel-head"><div><h2>{dashboard.tableTitle}</h2><p>{dashboard.tableText}</p></div><button className="text-button" onClick={()=>onAction('medicines')}>{dashboard.tableAction}</button></div><MedicineTable rows={dashboard.rows} data={data} onDetails={onDetails}/></article>
   </>;
 }
+function MedicinesPage({data,onAdd,onVerify,onDetails,canBatch,user}){const [q,setQ]=useState(''),[filter,setFilter]=useState('All statuses');const rows=data.medicines.filter(m=>matches(m,q)&&(filter==='All statuses'||medStatus(m,data)===filter));return <><SectionTitle eyebrow="Serialized registry" title="Medicine units" text={isNetworkRole(user)?'Every record represents one medicine pack with its own UUID and QR label.':`Individual medicine records linked to ${user.organisation}, including current and historical custody.`} action={canBatch?'Register batch':null} onAction={onAdd}/><section className="mini-stats"><div><Pill/><span><strong>{fmt(data.medicines.length)}</strong><small>Serialized units</small></span></div><div><Boxes/><span><strong>{new Set(data.medicines.map(m=>m.batchId)).size}</strong><small>Linked batches</small></span></div><div><AlertTriangle/><span><strong>{data.medicines.filter(m=>!unitUsable(data,m)).length}</strong><small>Flagged / expired units</small></span></div></section><article className="panel"><div className="panel-head"><div><h2>Individual medicine registry</h2><p>{fmt(rows.length)} matching UUIDs</p></div><div className="panel-tools"><SearchBox query={q} setQuery={setQ} placeholder="Search medicine or UUID..."/><Filter value={filter} onChange={setFilter} options={['All statuses','In stock','In transit','Sold','Flagged','Expired']}/><Export name="meditrace-medicine-units" rows={rows.map(({licenceSnapshot,drugSnapshot,...m})=>m)}/><button className="secondary compact" onClick={onVerify}><QrCode size={16}/>Verify</button></div></div><MedicineTable key={q+'|'+filter} rows={rows} data={data} onDetails={onDetails}/></article></>}
+function TransfersPage({data,user,onAdd,onDetails}){const [q,setQ]=useState(''),[filter,setFilter]=useState('All statuses');const rows=data.transfers.filter(t=>(matches(t,q)||t.unitIds.some(id=>id.includes(q.trim().toLowerCase())))&&(filter==='All statuses'||t.status===filter));return <><SectionTitle eyebrow="Chain of custody" title="Ownership transfers" text={isNetworkRole(user)?'Review individual-unit handovers across the network.':`Incoming and outgoing individual-unit handovers for ${user.organisation}.`} action={roleProfiles[user.role].canTransfer?'Issue transfer':null} onAction={onAdd}/><section className="mini-stats"><div><ArrowLeftRight/><span><strong>{data.transfers.length}</strong><small>Recorded transfers</small></span></div><div><Truck/><span><strong>{data.transfers.filter(isPending).length}</strong><small>Pending receipt</small></span></div><div><ClipboardCheck/><span><strong>{data.transfers.filter(t=>t.status==='Completed').length}</strong><small>Completed handovers</small></span></div></section><article className="panel"><div className="panel-head"><div><h2>Transfer ledger</h2><p>{rows.length} matching records</p></div><div className="panel-tools"><SearchBox query={q} setQuery={setQ} placeholder="Search transfer..."/><Filter value={filter} onChange={setFilter} options={['All statuses','Awaiting receipt','In transit','Completed','Rejected']}/><Export name="meditrace-transfers-demo" rows={rows}/></div></div>{rows.length?<div className="table-wrap"><table><thead><tr><th>Transfer ID</th><th>Medicine / batch</th><th>From</th><th>To</th><th>Quantity</th><th>Date</th><th>Status</th><th>Action</th></tr></thead><tbody>{rows.map(t=><tr key={t.id}><td><code>{t.id}</code></td><td><span className="stacked"><strong>{t.medicine}</strong><small>{t.batch}</small></span></td><td>{t.from}</td><td>{t.to}</td><td>{t.qty}</td><td>{t.date}</td><td><StatusPill status={t.status}/></td><td><button className="text-button" onClick={()=>onDetails(t.id)}>{canReceive(user,t)?'Review receipt':'View'}</button></td></tr>)}</tbody></table></div>:<Empty/>}</article></>}
+function LicensesPage({data,onAdd,onRenew,canLicence}){const [q,setQ]=useState(''),[filter,setFilter]=useState('All statuses');const rows=data.licenses.filter(l=>matches(l,q)&&(filter==='All statuses'||licenceStatus(l)===filter));return <><SectionTitle eyebrow="Regulatory controls" title="Licences" text="Review illustrative licences and renewals across the pharmaceutical network." action={canLicence?'Issue licence':null} onAction={onAdd}/><section className="mini-stats"><div><FileCheck2/><span><strong>{data.licenses.length}</strong><small>Demo licences</small></span></div><div><ShieldCheck/><span><strong>{data.licenses.filter(l=>!isExpired(l)).length}</strong><small>Valid licences</small></span></div><div><Clock3/><span><strong>{data.licenses.filter(l=>licenceStatus(l)!=='Active').length}</strong><small>Renewals due / expired</small></span></div></section><article className="panel"><div className="panel-head"><div><h2>Organisation licences</h2><p>{rows.length} matching records</p></div><div className="panel-tools"><SearchBox query={q} setQuery={setQ} placeholder="Search licences..."/><Filter value={filter} onChange={setFilter} options={['All statuses','Active','Review due','Expired']}/><Export name="meditrace-licences-demo" rows={rows.map(l=>({...l,status:licenceStatus(l)}))}/></div></div>{rows.length?<div className="table-wrap"><table><thead><tr><th>Licence holder</th><th>Type</th><th>Licence number</th><th>Authorised scope</th><th>Expiry</th><th>Status</th><th>Action</th></tr></thead><tbody>{rows.map(l=><tr key={l.number}><td><span className="holder"><Building2 size={17}/><strong>{l.holder}</strong></span></td><td>{l.type}</td><td><code>{l.number}</code></td><td>{l.scope}</td><td>{dateLabel(l.expiry)}</td><td><StatusPill status={licenceStatus(l)}/></td><td>{canLicence&&<button className="text-button" onClick={()=>onRenew(l.number)}>Renew / view</button>}</td></tr>)}</tbody></table></div>:<Empty/>}</article></>}
+function PartnersPage({data,onAdd,onDetails,canPartner}){const [q,setQ]=useState('');const rows=data.partners.filter(p=>matches(p,q));return <><SectionTitle eyebrow="Verified network" title="Supply partners" text="Explore manufacturers, distributors and pharmacies in the illustrative network." action={canPartner?'Add organisation':null} onAction={onAdd}/><div className="demo-toolbar"><SearchBox query={q} setQuery={setQ} placeholder="Search organisations..."/><Export name="meditrace-partners-demo" rows={rows}/></div>{rows.length?<div className="partner-grid">{rows.map(p=><article className="partner-card" key={p.licence}><div className="partner-top"><span className="partner-icon"><Building2 size={22}/></span><StatusPill status={data.licenses.find(l=>l.number===p.licence)?licenceStatus(data.licenses.find(l=>l.number===p.licence)):'Unverified'}/></div><h3>{p.name}</h3><p>{p.type}</p><dl><div><dt><MapPin size={14}/>Location</dt><dd>{p.location}</dd></div><div><dt><FileCheck2 size={14}/>Licence</dt><dd>{p.licence}</dd></div><div><dt><Boxes size={14}/>Units in custody</dt><dd>{fmt(data.medicines.filter(m=>m.owner===p.name).reduce((s,m)=>s+m.units,0))}</dd></div></dl><button className="card-button" onClick={()=>onDetails(p.licence)}>View organisation</button></article>)}</div>:<Empty/>}</>}
+function TeamPage({team,onAdd,onEdit}){const [q,setQ]=useState('');const rows=team.filter(m=>matches(m,q));return <><SectionTitle eyebrow="Workspace management" title="Team & access" text="Manage fictional team membership and access labels." action="Invite member" onAction={onAdd} icon={UserPlus}/><article className="panel"><div className="panel-head"><div><h2>Workspace members</h2><p>{rows.length} matching records</p></div><SearchBox query={q} setQuery={setQ} placeholder="Search members..."/></div>{rows.length?<div className="member-list">{rows.map(m=><div className="member-row" key={m.email}><span className="member-avatar">{m.initials}</span><div className="member-person"><strong>{m.name}</strong><small><Mail size={13}/>{m.email}</small></div><div><small className="field-caption">Role</small><strong>{m.role}</strong></div><div><small className="field-caption">Access</small><span className="access-badge"><LockKeyhole size={12}/>{m.access}</span></div><StatusPill status={m.status}/><button className="icon-button" aria-label={`Edit ${m.name}`} onClick={()=>onEdit(m.email)}><SlidersHorizontal size={17}/></button></div>)}</div>:<Empty/>}</article></>}
+function Toggle({label,detail,checked,onChange}){return <button type="button" role="switch" aria-checked={checked} className="toggle-row" onClick={onChange}><span><strong>{label}</strong><small>{detail}</small></span><i className={checked?'on':''}><b/></i></button>}
+function SettingsPage({settings,onSave,onReset,data}){const [form,setForm]=useState(settings),[saved,setSaved]=useState(false);const field=(key,value)=>{setSaved(false);setForm(f=>({...f,[key]:value}));};return <><SectionTitle eyebrow="Workspace management" title="Settings" text="Configure local demo preferences and presentation data."/>{saved&&<div className="saved-banner"><Check size={18}/>Settings saved locally.</div>}<form onSubmit={e=>{e.preventDefault();onSave(form);setSaved(true);}}><div className="settings-grid"><article className="panel settings-card"><div className="settings-heading"><Building2/><div><h2>Organisation profile</h2><p>Illustrative workspace preferences</p></div></div><div className="settings-form"><label><span>Organisation name</span><input required value={form.organisation} onChange={e=>field('organisation',e.target.value)}/></label><label><span>Workspace region</span><select value={form.region} onChange={e=>field('region',e.target.value)}><option>United Kingdom</option><option>European Union</option></select></label><label className="full"><span>Contact email</span><input type="email" required value={form.email} onChange={e=>field('email',e.target.value)}/></label></div></article><article className="panel settings-card"><div className="settings-heading"><Bell/><div><h2>Compliance alerts</h2><p>Choose which simulated events appear.</p></div></div><div className="toggle-list">{[['counterfeit','Suspected counterfeit','Unknown or flagged identifier'],['transfer','Transfer notifications','Custody handovers'],['expiry','Licence expiry reminders','Due within 60 days']].map(([k,l,d])=><Toggle key={k} label={l} detail={d} checked={form[k]} onChange={()=>field(k,!form[k])}/>)}</div></article><article className="panel settings-card"><div className="settings-heading"><Database/><div><h2>Audit & export preferences</h2><p>Illustrative retention label; no secure retention enforcement.</p></div></div><div className="settings-form"><label><span>Audit retention</span><select value={form.retention} onChange={e=>field('retention',e.target.value)}><option>10 years</option><option>7 years</option><option>Permanent</option></select></label><label><span>Export format preference</span><select value={form.exportFormat} onChange={e=>field('exportFormat',e.target.value)}><option>CSV</option><option>JSON</option></select></label></div></article></div><div className="settings-actions"><button className="primary" type="submit"><Save size={18}/>Save settings</button></div></form><article className="panel demo-reset"><h2>Presentation tools</h2><p>Export illustrative data or reset this browser before your next meeting. This does not affect another device.</p><div className="title-actions"><button className="secondary" onClick={()=>form.exportFormat==='JSON'?download('meditrace-demo-data.json',JSON.stringify(data,null,2),'application/json'):exportCSV('meditrace-audit-demo',data.events)}><Download size={17}/>Export demo {form.exportFormat}</button><button className="secondary danger-button" onClick={onReset}><RotateCcw size={17}/>Reset demo data</button></div></article></>}
 
-function SectionTitle({ eyebrow, title, text, action, onAction, icon: Icon = Plus }) {
-  return <section className="page-title"><div><p className="eyebrow">{eyebrow}</p><h1>{title}</h1><p>{text}</p></div>{action && <button className="primary" onClick={onAction}><Icon size={18}/>{action}</button>}</section>;
-}
 
-function MedicinesPage({ medicines, onAdd, onVerify, canBatch }) {
-  return <><SectionTitle eyebrow="Product registry" title="Medicine units" text="Register, locate and inspect every serialised medicine unit." action={canBatch?'Register batch':null} onAction={onAdd}/>
-    <section className="mini-stats"><div><Pill/><span><strong>{medicines.length}</strong><small>Registered products</small></span></div><div><Boxes/><span><strong>128,492</strong><small>Serialised units</small></span></div><div><CheckCircle2/><span><strong>99.82%</strong><small>Verified authentic</small></span></div></section>
-    <article className="panel"><div className="panel-head"><div><h2>Medicine registry</h2><p>All registered batches and current custodians</p></div><div className="panel-tools"><div className="filter-input"><Search size={17}/><input placeholder="Search medicine or UUID..." /></div><button className="secondary compact" onClick={onVerify}><QrCode size={16}/>Verify</button></div></div>
-    <div className="table-wrap"><table><thead><tr><th>Medicine</th><th>Unique identifier</th><th>Batch</th><th>Current custodian</th><th>Status</th><th>Updated</th></tr></thead><tbody>{medicines.map(m => <tr key={m.id}><td><span className="medicine-name"><span><Pill size={17}/></span><strong>{m.name}</strong></span></td><td><code>{m.id}</code></td><td>{m.batch}</td><td>{m.owner}</td><td><StatusPill status={m.status}/></td><td>{m.date}</td></tr>)}</tbody></table></div></article></>;
-}
 
-function TransfersPage({ transfers, onAdd, canTransfer }) {
-  return <><SectionTitle eyebrow="Chain of custody" title="Ownership transfers" text="Track every custody handover with a complete audit trail." action={canTransfer?'Issue transfer':null} onAction={onAdd}/>
-    <section className="mini-stats"><div><ArrowLeftRight/><span><strong>{transfers.length}</strong><small>Recent transfers</small></span></div><div><Truck/><span><strong>3</strong><small>Currently in transit</small></span></div><div><ClipboardCheck/><span><strong>98.6%</strong><small>On-time receipt</small></span></div></section>
-    <article className="panel"><div className="panel-head"><div><h2>Transfer ledger</h2><p>Recent custody events across the network</p></div><div className="filter-input"><Search size={17}/><input placeholder="Search transfer..." /></div></div><div className="table-wrap"><table><thead><tr><th>Transfer ID</th><th>Medicine / batch</th><th>From</th><th>To</th><th>Quantity</th><th>Date</th><th>Status</th></tr></thead><tbody>{transfers.map(t => <tr key={t.id}><td><code>{t.id}</code></td><td><span className="stacked"><strong>{t.medicine}</strong><small>{t.batch}</small></span></td><td>{t.from}</td><td>{t.to}</td><td>{t.qty}</td><td>{t.date}</td><td><StatusPill status={t.status}/></td></tr>)}</tbody></table></div></article></>;
-}
 
-function LicensesPage({ licenses, onAdd, canLicence }) {
-  return <><SectionTitle eyebrow="Regulatory controls" title="Licences" text="Authorise and monitor organisations across the pharmaceutical network." action={canLicence?'Issue licence':null} onAction={onAdd}/>
-  <section className="mini-stats"><div><FileCheck2/><span><strong>{licenses.length}</strong><small>Shown in demo</small></span></div><div><ShieldCheck/><span><strong>342</strong><small>Active licences</small></span></div><div><Clock3/><span><strong>12</strong><small>Renewals due</small></span></div></section>
-  <article className="panel"><div className="panel-head"><div><h2>Organisation licences</h2><p>Authorised entities and regulatory scope</p></div><div className="filter-input"><Search size={17}/><input placeholder="Search licences..." /></div></div>
-  <div className="table-wrap"><table><thead><tr><th>Licence holder</th><th>Type</th><th>Licence number</th><th>Authorised scope</th><th>Expiry</th><th>Status</th></tr></thead><tbody>{licenses.map(l => <tr key={l.number}><td><span className="holder"><Building2 size={17}/><strong>{l.holder}</strong></span></td><td>{l.type}</td><td><code>{l.number}</code></td><td>{l.scope}</td><td>{l.expiry}</td><td><StatusPill status={l.status}/></td></tr>)}</tbody></table></div></article></>;
-}
 
-function PartnersPage({ partners, onAdd, canPartner }) {
-  return <><SectionTitle eyebrow="Verified network" title="Supply partners" text="Manage manufacturers, distributors and pharmacies in one trusted network." action={canPartner?'Add organisation':null} onAction={onAdd}/>
-  <div className="partner-grid">{partners.map(p => <article className="partner-card" key={p.licence}><div className="partner-top"><span><Building2 size={22}/></span><StatusPill status={p.status}/></div><h3>{p.name}</h3><p>{p.type}</p><dl><div><dt><MapPin size={14}/>Location</dt><dd>{p.location}</dd></div><div><dt><FileCheck2 size={14}/>Licence</dt><dd>{p.licence}</dd></div><div><dt><Boxes size={14}/>Units in custody</dt><dd>{p.units}</dd></div></dl><button className="card-button">View organisation</button></article>)}</div></>;
-}
-
-function TeamPage({ team, onAdd }) {
-  return <><SectionTitle eyebrow="Workspace management" title="Team & access" text="Manage team membership, roles and permissions." action="Invite member" onAction={onAdd} icon={UserPlus}/>
-  <article className="panel"><div className="panel-head"><div><h2>Workspace members</h2><p>{team.length} people have access to this workspace</p></div><div className="filter-input"><Search size={17}/><input placeholder="Search members..." /></div></div><div className="member-list">{team.map(m => <div className="member-row" key={m.email}><span className="member-avatar">{m.initials}</span><div className="member-person"><strong>{m.name}</strong><small><Mail size={13}/>{m.email}</small></div><div><small className="field-caption">Role</small><strong>{m.role}</strong></div><div><small className="field-caption">Access</small><span className="access-badge"><LockKeyhole size={12}/>{m.access}</span></div><StatusPill status={m.status}/><button className="icon-button"><SlidersHorizontal size={17}/></button></div>)}</div></article></>;
-}
-
-function SettingsPage() {
-  const [saved, setSaved] = useState(false); const [alerts, setAlerts] = useState({counterfeit:true, transfer:true, expiry:false});
-  const save = () => { setSaved(true); setTimeout(() => setSaved(false), 2200); };
-  return <><SectionTitle eyebrow="Workspace management" title="Settings" text="Configure organisation details, notifications and security preferences."/>
-  {saved && <div className="saved-banner"><Check size={18}/>Settings saved successfully.</div>}
-  <div className="settings-grid"><article className="panel settings-card"><div className="settings-heading"><Building2/><div><h2>Organisation profile</h2><p>Shown across regulatory records and reports.</p></div></div><div className="settings-form"><label><span>Organisation name</span><input defaultValue="UK Medicines Authority"/></label><label><span>Workspace region</span><select defaultValue="United Kingdom"><option>United Kingdom</option><option>European Union</option></select></label><label className="full"><span>Contact email</span><input defaultValue="compliance@ukma.demo"/></label></div></article>
-  <article className="panel settings-card"><div className="settings-heading"><Bell/><div><h2>Compliance alerts</h2><p>Choose which events trigger notifications.</p></div></div><div className="toggle-list"><Toggle label="Suspected counterfeit detected" detail="Critical authenticity or UUID mismatch" checked={alerts.counterfeit} onChange={() => setAlerts(a => ({...a,counterfeit:!a.counterfeit}))}/><Toggle label="Transfer awaiting receipt" detail="Custody handover remains unconfirmed" checked={alerts.transfer} onChange={() => setAlerts(a => ({...a,transfer:!a.transfer}))}/><Toggle label="Licence expiry reminders" detail="Notify 60 days before expiry" checked={alerts.expiry} onChange={() => setAlerts(a => ({...a,expiry:!a.expiry}))}/></div></article>
-  <article className="panel settings-card"><div className="settings-heading"><Database/><div><h2>Audit & retention</h2><p>Regulatory data policy for this workspace.</p></div></div><div className="settings-form"><label><span>Audit retention</span><select defaultValue="10 years"><option>10 years</option><option>7 years</option><option>Permanent</option></select></label><label><span>Export format</span><select defaultValue="CSV + signed PDF"><option>CSV + signed PDF</option><option>JSON</option></select></label></div></article></div><div className="settings-actions"><button className="primary" onClick={save}><Save size={18}/>Save settings</button></div></>;
-}
-
-function Toggle({ label, detail, checked, onChange }) { return <button className="toggle-row" onClick={onChange}><span><strong>{label}</strong><small>{detail}</small></span><i className={checked ? 'on' : ''}><b/></i></button>; }
-
-function VerifyDrawer({ close }) {
-  const [query, setQuery] = useState('MED-8F4A-92CD-71B0');
-  const [verified, setVerified] = useState(false);
-  return <div className="drawer-shell"><button className="drawer-overlay" onClick={close}/><aside className="drawer">
-    <div className="drawer-head"><div><span className="drawer-icon"><Fingerprint size={22}/></span><div><p>Public portal</p><h2>Verify a medicine</h2></div></div><button className="icon-button" onClick={close}><X size={20}/></button></div>
-    <p className="drawer-intro">Enter the unique identifier printed on the medicine pack to check its authenticity and supply-chain history.</p>
-    <label className="field-label">Medicine UUID</label><div className="uuid-input"><QrCode size={20}/><input value={query} onChange={e => {setQuery(e.target.value); setVerified(false)}}/><button onClick={() => setVerified(true)}>Verify</button></div>
-    <button className="scan-button"><ScanLine size={18}/>Scan QR code instead</button>
-    {verified && <div className="verification-result">
-      <div className="verified-banner"><span><Check size={24}/></span><div><small>Verification complete</small><strong>Authentic medicine</strong><p>This unit is registered and its history is intact.</p></div></div>
-      <div className="product-card"><div className="product-top"><span><Pill size={23}/></span><div><strong>Amoxicillin 500 mg</strong><p>28 capsules · Prescription only</p></div><StatusPill status="Verified"/></div><dl><div><dt>Manufacturer</dt><dd>WCK Manufacturing UK</dd></div><div><dt>Batch</dt><dd>AMX-240901</dd></div><div><dt>Expiry</dt><dd>30 September 2027</dd></div><div><dt>Current status</dt><dd>At licensed pharmacy</dd></div></dl></div>
-      <h3>Verified supply-chain journey</h3><div className="timeline">
-        <div><i><Check/></i><span><strong>Manufactured & serialised</strong><small>WCK Manufacturing UK · 02 Dec, 09:14</small></span></div>
-        <div><i><Check/></i><span><strong>Quality release approved</strong><small>Batch AMX-240901 · 03 Dec, 16:42</small></span></div>
-        <div><i><Truck/></i><span><strong>Transferred to distributor</strong><small>Northline Distribution · 04 Dec, 11:08</small></span></div>
-        <div><i><Store/></i><span><strong>Received by pharmacy</strong><small>GreenCross Pharmacy · 08 Dec, 10:26</small></span></div>
-      </div>
-    </div>}
-    {!verified && <div className="verify-placeholder"><ShieldCheck size={36}/><strong>Protected by MedTrace</strong><p>Every check helps keep counterfeit medicines out of the supply chain.</p></div>}
-  </aside></div>;
-}
-
-function TransferModal({ close, onAdd }) {
-  const [done, setDone] = useState(false);
-  const [form, setForm] = useState({medicine:'Atorvastatin 20 mg', batch:'ATV-241114', quantity:'240 units', receiver:'GreenCross Pharmacy'});
-  const submit = () => { onAdd({ id:`TRF-${Math.floor(20500 + Math.random()*400)}`, medicine:form.medicine, batch:form.batch, from:'Northline Distribution', to:form.receiver, qty:form.quantity, date:'10 Dec 2026', status:'Awaiting receipt' }); setDone(true); };
-  return <div className="modal-shell"><button className="drawer-overlay" onClick={close}/><div className="modal">
-    <div className="modal-head"><div><span><ArrowLeftRight size={21}/></span><div><p>Chain of custody</p><h2>New ownership transfer</h2></div></div><button className="icon-button" onClick={close}><X size={20}/></button></div>
-    {done ? <div className="success-state"><span><Check size={30}/></span><h3>Transfer request created</h3><p>The receiving organisation has been notified. Custody will update once they confirm receipt.</p><button className="primary" onClick={close}>Done</button></div> : <>
-      <div className="form-grid"><label><span>Medicine</span><select value={form.medicine} onChange={e=>setForm({...form,medicine:e.target.value})}><option>Atorvastatin 20 mg</option><option>Amoxicillin 500 mg</option><option>Metformin 500 mg</option></select></label><label><span>Batch number</span><input value={form.batch} onChange={e=>setForm({...form,batch:e.target.value})}/></label><label><span>Quantity</span><input value={form.quantity} onChange={e=>setForm({...form,quantity:e.target.value})}/></label><label><span>Receiving organisation</span><select value={form.receiver} onChange={e=>setForm({...form,receiver:e.target.value})}><option>GreenCross Pharmacy</option><option>HealthFirst Pharmacy</option><option>Central Medical Depot</option></select></label><label className="full"><span>Transfer note</span><textarea placeholder="Add delivery or compliance details..."/></label></div>
-      <div className="transfer-preview"><Truck size={20}/><div><strong>Northline Distribution</strong><small>Current custodian</small></div><ArrowLeftRight size={19}/><div><strong>GreenCross Pharmacy</strong><small>Receiving custodian</small></div></div>
-      <div className="modal-actions"><button className="secondary" onClick={close}>Cancel</button><button className="primary" onClick={submit}><ClipboardCheck size={18}/>Create transfer</button></div>
-    </>}
-  </div></div>;
-}
-
-const modalConfigs = {
-  batch: { eyebrow:'Product registry', title:'Register medicine batch', icon:Pill, submit:'Register batch', fields:[['name','Medicine name','text','Amoxicillin 250 mg'],['batch','Batch number','text','AMX-241210'],['units','Number of units','text','1,200'],['expiry','Expiry date','date',''],['manufacturer','Manufacturer','select',['WCK Manufacturing UK','Northstar Pharma']],['owner','Initial custodian','select',['WCK Manufacturing UK','Central Medical Depot']]] },
-  licence: { eyebrow:'Regulatory controls', title:'Issue organisation licence', icon:FileCheck2, submit:'Issue licence', fields:[['holder','Licence holder','text','CityCare Pharmacy'],['type','Organisation type','select',['Pharmacy','Manufacturer','Wholesaler']],['number','Licence number','text','LIC-PHM-5204'],['scope','Authorised scope','text','Retail'],['expiry','Expiry date','date','']] },
-  partner: { eyebrow:'Verified network', title:'Add supply partner', icon:Building2, submit:'Add organisation', fields:[['name','Organisation name','text','CityCare Pharmacy'],['type','Organisation type','select',['Pharmacy','Manufacturer','Distributor','Wholesaler']],['location','Location','text','Bristol, England'],['licence','Licence number','text','LIC-PHM-5204']] },
-  team: { eyebrow:'Workspace access', title:'Invite team member', icon:UserPlus, submit:'Send invitation', fields:[['name','Full name','text','Olivia Clarke'],['email','Work email','email','olivia.clarke@ukma.demo'],['role','Job role','text','Compliance analyst'],['access','Access level','select',['Viewer','Editor','Regulator','Administrator']]] },
-};
-
-function EntryModal({ type, close, onSubmit }) {
-  const config = modalConfigs[type]; const Icon = config.icon;
-  const defaults = Object.fromEntries(config.fields.map(([key,,,value]) => [key, Array.isArray(value) ? value[0] : value]));
-  const [form, setForm] = useState(defaults); const [done, setDone] = useState(false);
-  const submit = () => { onSubmit(form); setDone(true); };
-  return <div className="modal-shell"><button className="drawer-overlay" onClick={close}/><div className="modal"><div className="modal-head"><div><span><Icon size={21}/></span><div><p>{config.eyebrow}</p><h2>{config.title}</h2></div></div><button className="icon-button" onClick={close}><X size={20}/></button></div>{done ? <div className="success-state"><span><Check size={30}/></span><h3>{config.submit} complete</h3><p>The new record has been added to the demo registry and is now visible in this session.</p><button className="primary" onClick={close}>Done</button></div> : <><div className="form-grid">{config.fields.map(([key,label,inputType,options]) => <label key={key} className={key === 'name' || key === 'holder' ? 'full' : ''}><span>{label}</span>{inputType === 'select' ? <select value={form[key]} onChange={e=>setForm({...form,[key]:e.target.value})}>{options.map(o=><option key={o}>{o}</option>)}</select> : <input type={inputType} required value={form[key]} onChange={e=>setForm({...form,[key]:e.target.value})}/>}</label>)}</div><div className="form-note"><ShieldCheck size={18}/><span>This demo action creates an in-session record. Production actions would require identity checks and a signed audit event.</span></div><div className="modal-actions"><button className="secondary" onClick={close}>Cancel</button><button className="primary" onClick={submit}><CheckCircle2 size={18}/>{config.submit}</button></div></>}</div></div>;
-}
-
-function App() {
-  const [user, setUser] = useState(() => { try { const saved = localStorage.getItem('medtrace-demo-user'); return saved ? JSON.parse(saved) : null; } catch { return null; } });
-  const [active, setActive] = useState('dashboard');
-  const [sideOpen, setSideOpen] = useState(false);
-  const [verifyOpen, setVerifyOpen] = useState(false);
-  const [transferOpen, setTransferOpen] = useState(false);
-  const [entryModal, setEntryModal] = useState(null);
-  const [medicines, setMedicines] = useState(initialMedicines);
-  const [transfers, setTransfers] = useState(initialTransfers);
-  const [licenses, setLicenses] = useState(initialLicenses);
-  const [partners, setPartners] = useState(initialPartners);
-  const [team, setTeam] = useState(initialTeam);
-  useEffect(() => { if (user) localStorage.setItem('medtrace-demo-user', JSON.stringify(user)); else localStorage.removeItem('medtrace-demo-user'); }, [user]);
-  const login = account => { setUser(account); setActive('dashboard'); };
-  const logout = () => { setUser(null); setActive('dashboard'); setSideOpen(false); setVerifyOpen(false); setTransferOpen(false); setEntryModal(null); };
-  const addEntry = (type, f) => {
-    if(type === 'batch') setMedicines(v => [{name:f.name,id:`MED-${crypto.randomUUID().slice(0,14).toUpperCase()}`,batch:f.batch,owner:f.owner,status:'In stock',date:'10 Dec 2026'},...v]);
-    if(type === 'licence') setLicenses(v => [{holder:f.holder,type:f.type,number:f.number,scope:f.scope,expiry:f.expiry || '10 Dec 2027',status:'Active'},...v]);
-    if(type === 'partner') setPartners(v => [{...f,units:'0',status:'Verified'},...v]);
-    if(type === 'team') setTeam(v => [{...f,initials:f.name.split(' ').map(n=>n[0]).join('').slice(0,2).toUpperCase(),status:'Invited'},...v]);
-  };
-  if (!user) return <LoginScreen onLogin={login}/>;
-  const permissions = roleProfiles[user.role] || roleProfiles.pharmacy;
-  return <div className="app-shell">
-    <Sidebar active={active} setActive={setActive} open={sideOpen} close={() => setSideOpen(false)} user={user} permissions={permissions} onLogout={logout}/>
-    <main className="main"><Header openSidebar={() => setSideOpen(true)} onVerify={() => setVerifyOpen(true)} permissions={permissions}/><div className="content">
-      {active === 'dashboard' && <Overview medicines={medicines} user={user} permissions={permissions} onVerify={() => setVerifyOpen(true)} onTransfer={() => permissions.canTransfer && setTransferOpen(true)} />}
-      {active === 'medicines' && <MedicinesPage medicines={medicines} canBatch={permissions.canBatch} onVerify={() => setVerifyOpen(true)} onAdd={() => permissions.canBatch && setEntryModal('batch')}/>} 
-      {active === 'transfers' && <TransfersPage transfers={transfers} canTransfer={permissions.canTransfer} onAdd={() => permissions.canTransfer && setTransferOpen(true)}/>} 
-      {active === 'licenses' && permissions.pages.includes('licenses') && <LicensesPage licenses={licenses} canLicence={permissions.canLicence} onAdd={() => permissions.canLicence && setEntryModal('licence')}/>} 
-      {active === 'partners' && <PartnersPage partners={partners} canPartner={permissions.canPartner} onAdd={() => permissions.canPartner && setEntryModal('partner')}/>} 
-      {active === 'team' && permissions.pages.includes('team') && <TeamPage team={team} onAdd={() => setEntryModal('team')}/>} 
-      {active === 'settings' && permissions.pages.includes('settings') && <SettingsPage/>}
-      <footer><span><Logo /></span><p>Demo environment · Illustrative data only</p><p>Privacy · Security · Accessibility</p></footer>
-    </div></main>
-    {verifyOpen && <VerifyDrawer close={() => setVerifyOpen(false)} />}
-    {transferOpen && <TransferModal close={() => setTransferOpen(false)} onAdd={t => setTransfers(v => [t,...v])}/>} 
-    {entryModal && <EntryModal type={entryModal} close={() => setEntryModal(null)} onSubmit={f => addEntry(entryModal,f)}/>} 
+function EntryModal({type,data,user,close,onSubmit,onDetails}){const configs={licence:{title:'Issue organisation licence',icon:FileCheck2,submit:'Issue licence',fields:[['holder','Licence holder','text','New City Pharmacy'],['type','Organisation type','select',['Pharmacy','Manufacturer','Wholesaler','Distributor']],['number','Licence number','text','LIC-DEMO-'+newID('L').slice(2,6)],['scope','Authorised scope','text','Retail'],['expiry','Expiry date','date',dateISO(365)]]},partner:{title:'Add supply partner',icon:Building2,submit:'Add organisation',fields:[['name','Organisation name','text','New City Pharmacy'],['type','Organisation type','select',['Pharmacy','Manufacturer','Distributor','Wholesaler']],['location','Location','text','Bristol, England'],['licence','Matching licence number','text','']]},team:{title:'Invite team member',icon:UserPlus,submit:'Create demo invitation',fields:[['name','Full name','text','Olivia Clarke'],['email','Work email','email','olivia.clarke@ukma.demo'],['role','Job role','text','Compliance analyst'],['access','Access level','select',['Viewer','Editor','Regulator','Administrator']]]}};const c=configs[type];const [form,setForm]=useState(()=>Object.fromEntries(c.fields.map(([k,,,v])=>[k,Array.isArray(v)?v[0]||'':v]))),[error,setError]=useState(''),[done,setDone]=useState(null);const submit=e=>{e.preventDefault();try{setDone(onSubmit(type,form));}catch(err){setError(err.message);}};return <Dialog title={c.title} icon={c.icon} close={close}>{done?<div className="success-state"><span><Check size={30}/></span><h3>Demo record saved</h3><p>{type==='team'?'An illustrative invitation was created. No email was sent.':'The record is saved in this browser.'}</p><div className="title-actions"><button className="primary" onClick={close}>Done</button></div></div>:<form onSubmit={submit}><Fields fields={c.fields} form={form} setForm={setForm}/><div className="form-note"><ShieldCheck size={18}/><span>{type==='partner'?'Issue a matching licence first. All organisation records are illustrative.':'This is a local demonstration action, not a legal or regulatory operation.'}</span></div><ErrorMessage error={error}/><FormActions close={close} label={c.submit}/></form>}</Dialog>}
+function TransferDetails({t,user,close,onResolve}){const [error,setError]=useState('');return <Dialog title="Transfer details" icon={Truck} close={close}><Details items={[["Transfer",t.id],['Medicine',t.medicine],['Batch',t.batch],['From',t.from],['To',t.to],['Quantity',t.qty],['Status',<StatusPill status={t.status}/>],['Updated',timeLabel(t.updatedAt)],['Issued by',t.issuedBy||'Demo seed'],['Responded by',t.resolvedBy||'Pending'],['Note',t.note||'—']]}/><details className="uuid-disclosure"><summary>Medicine UUIDs in this transfer ({t.unitIds.length})</summary><ul>{t.unitIds.map(id=><li key={id}><code>{id}</code></li>)}</ul></details><p className="drawer-intro">{isPending(t)?'Custody stays with the sender until receipt is accepted.':'This handover is closed.'}</p><div className="modal-actions wrap-actions"><button className="secondary" onClick={()=>exportCSV('meditrace-'+t.id,[t])}><Download size={16}/>Receipt CSV</button>{canReceive(user,t)&&<><button className="secondary danger-button" onClick={()=>{try{onResolve(t.id,false);close();}catch(e){setError(e.message);}}}>Reject receipt</button><button className="primary" onClick={()=>{try{onResolve(t.id,true);close();}catch(e){setError(e.message);}}}><Check size={16}/>Accept receipt</button></>}</div><ErrorMessage error={error}/></Dialog>}
+function MedicineDetails({m,data,user,close,onVerify,onDispense}){const [error,setError]=useState(''),[confirm,setConfirm]=useState(false);const canDispense=['administrator','pharmacy'].includes(user.role)&&data.partners.some(p=>p.name===m.owner&&p.type==='Pharmacy')&&transferCandidates(data,user).some(x=>x.id===m.id);return <Dialog title={m.name} eyebrow="Individual medicine unit" icon={Pill} close={close}><Details items={[["UUID",m.id],['Batch',m.batch],['Manufacturer',m.manufacturer],['Drug registration',m.drugId],['Manufacturing licence',m.licenceNumber],['Unit serial',m.serial],['Custodian',m.owner],['Units',fmt(m.units)],['Expiry',dateLabel(m.expiry)],['Status',<StatusPill status={medStatus(m,data)}/>]]}/><QRLabel code={m.id}/>{confirm&&<p className="demo-notice">Confirm the sale of this individual medicine unit? Only this UUID will be marked sold.</p>}<div className="modal-actions wrap-actions"><button className="secondary" onClick={()=>onVerify(m.id)}><ScanLine size={16}/>Verify & view journey</button>{canDispense&&<button className="primary" onClick={()=>{if(!confirm){setConfirm(true);return;}try{onDispense(m.id);close();}catch(e){setError(e.message);}}}>{confirm?'Confirm sale':'Record sale'}</button>}</div><ErrorMessage error={error}/></Dialog>}
+function LicenceDetails({l,close,onRenew}){const [expiry,setExpiry]=useState(()=>{const d=new Date((l.expiry>dateISO()?l.expiry:dateISO())+'T12:00:00');d.setFullYear(d.getFullYear()+1);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}),[error,setError]=useState('');return <Dialog title="Licence details" icon={FileCheck2} close={close}><Details items={[["Licence",l.number],['Holder',l.holder],['Type',l.type],['Scope',l.scope],['Expiry',dateLabel(l.expiry)],['Status',<StatusPill status={licenceStatus(l)}/>]]}/><form onSubmit={e=>{e.preventDefault();try{onRenew(l.number,expiry);close();}catch(err){setError(err.message);}}}><div className="form-grid"><label className="full"><span>New expiry date</span><input required type="date" min={dateISO(1)} value={expiry} onChange={e=>setExpiry(e.target.value)}/></label></div><ErrorMessage error={error}/><FormActions close={close} label="Renew demo licence"/></form><button className="text-button" onClick={()=>exportCSV('meditrace-'+l.number,[{...l,status:licenceStatus(l),disclaimer:'Illustrative demo licence, not a legal certificate'}])}>Download illustrative licence CSV</button></Dialog>}
+function TeamEdit({member,close,onSave}){const [access,setAccess]=useState(member.access),[status,setStatus]=useState(member.status);return <Dialog title={`Edit ${member.name}`} icon={Users} close={close}><form onSubmit={e=>{e.preventDefault();onSave(member.email,access,status);close();}}><div className="form-grid"><label><span>Access label</span><select value={access} onChange={e=>setAccess(e.target.value)}>{['Viewer','Editor','Regulator','Administrator'].map(a=><option key={a}>{a}</option>)}</select></label><label><span>Status</span><select value={status} onChange={e=>setStatus(e.target.value)}>{['Active','Invited','Disabled'].map(s=><option key={s}>{s}</option>)}</select></label></div><p className="drawer-intro">Team membership is illustrative and does not create real login accounts.</p><FormActions close={close} label="Save changes"/></form></Dialog>}
+function notificationItems(data){const events=data.events.filter(e=>e.kind==='counterfeit'?data.settings.counterfeit:e.kind==='transfer'?data.settings.transfer:e.kind!=='verification');const drugAlerts=data.settings.expiry?data.drugLicences.filter(l=>drugLicenceStatus(l)!=='Active').map(l=>({id:l.number,title:`Drug licence ${drugLicenceStatus(l).toLowerCase()}`,detail:`${l.drugName} · ${l.holder}`,at:null})):[];const expiry=data.settings.expiry?data.licenses.filter(l=>licenceStatus(l)!=='Active').map(l=>({id:l.number,title:`Licence ${licenceStatus(l).toLowerCase()}`,detail:`${l.holder} · ${dateLabel(l.expiry)}`,at:null})):[];const pending=data.settings.transfer?data.transfers.filter(isPending).map(t=>({id:t.id,title:'Transfer awaiting receipt',detail:`${t.batch} → ${t.to}`,at:null})):[];return [...pending,...drugAlerts,...expiry,...events.slice(0,20)];}
+function App(){const [user,setUser]=useState(readUser),[data,setData]=useState(readDemo),[active,setActive]=useState('dashboard'),[sideOpen,setSideOpen]=useState(false),[modal,setModal]=useState(null),[verify,setVerify]=useState(null),[toast,setToast]=useState(''),[storageError,setStorageError]=useState(false),[publicRoute,setPublicRoute]=useState(()=>location.hash==='#/verify');
+  useEffect(()=>{try{localStorage.setItem(storageKey,JSON.stringify(data));}catch{setStorageError(true);}const onHash=()=>{setPublicRoute(location.hash==='#/verify');setModal(null);setVerify(null);};const onStorage=e=>{if(e.key===storageKey)setData(readDemo());};window.addEventListener('hashchange',onHash);window.addEventListener('storage',onStorage);return()=>{window.removeEventListener('hashchange',onHash);window.removeEventListener('storage',onStorage);};},[]);
+  useEffect(()=>{if(!toast)return;const timer=setTimeout(()=>setToast(''),3500);return()=>clearTimeout(timer);},[toast]);
+  function commit(next,message){setData(next);try{localStorage.setItem(storageKey,JSON.stringify(next));setStorageError(false);}catch{setStorageError(true);}if(message)setToast(message);return next;}
+  function login(account){setUser(account);setActive('dashboard');setModal(null);setVerify(null);setSideOpen(false);try{localStorage.setItem(sessionKey,JSON.stringify(account));}catch{setStorageError(true);}}
+  function logout(){setUser(null);setModal(null);setVerify(null);setSideOpen(false);setActive('dashboard');try{localStorage.removeItem(sessionKey);}catch{setStorageError(true);}}
+  function goPublic(){location.hash='/verify';setPublicRoute(true);setModal(null);setVerify(null);setSideOpen(false);}
+  function goBack(){location.hash='';setPublicRoute(false);}
+  function onCheck(code,method){commit(recordCheck(data,code,publicRoute?'Public demo visitor':user,{method,channel:publicRoute?'Public portal':'Workspace'}));}
+  const close=()=>setModal(null),open=(type,id)=>{setVerify(null);setModal({type,id});},openVerify=(code='')=>{setModal(null);setVerify({code});};
+  function navigate(id){if(roleProfiles[user.role].pages.includes(id)){setActive(id);setSideOpen(false);setModal(null);window.scrollTo(0,0);}}
+  const warning=storageError&&<div className="storage-warning" role="alert">Browser storage is unavailable. Changes may be lost when you refresh.</div>;
+  if(publicRoute)return <>{warning}<PublicPage data={data} onCheck={onCheck} onBack={goBack} Logo={Logo}/></>;
+  if(!user)return <>{warning}<LoginScreen onLogin={login} onPublic={goPublic}/></>;
+  const p=roleProfiles[user.role];const view=roleView(data,user);const pending=view.transfers.filter(isPending).length;
+  const notifications=notificationItems(view),readAt=data.notificationsReadByRole?.[user.role],unread=notifications.some(e=>e.at&&(!readAt||e.at>readAt));
+  const add=(type,form)=>commit(addRecord(data,user,type,form),'Demo record saved');
+  const med=modal?.type==='medicine'?view.medicines.find(m=>m.id===modal.id):null,t=modal?.type==='transferDetail'?view.transfers.find(t=>t.id===modal.id):null,l=modal?.type==='licenceDetail'?data.licenses.find(l=>l.number===modal.id):null,partner=modal?.type==='partnerDetail'?data.partners.find(x=>x.licence===modal.id):null,member=modal?.type==='teamEdit'?data.team.find(m=>m.email===modal.id):null;
+  function searchResults(query){const groups=[['Medicine',view.medicines,'medicine','id','name'],['Transfer',view.transfers,'transferDetail','id','medicine'],['Organisation',data.partners,'partnerDetail','licence','name'],...(p.canLicence?[['Licence',data.licenses,'licenceDetail','number','holder']]:[])];return groups.flatMap(([label,rows,type,key,title])=>rows.filter(r=>matches(r,query)||r.unitIds?.some(id=>id.includes(query.trim().toLowerCase()))).map(r=>({label,type,id:r[key],title:r[title]}))).slice(0,60);}
+  return <div className="app-shell"><Sidebar active={active} setActive={navigate} open={sideOpen} close={()=>setSideOpen(false)} user={user} permissions={p} onLogout={logout} pending={pending} onSwitch={role=>{login(demoAccounts.find(a=>a.role===role));setToast(`Switched to ${roleProfiles[role].label}`);}}/><main className="main"><Header openSidebar={()=>setSideOpen(true)} onPublic={goPublic} onSearch={q=>open('search',q)} onNotifications={()=>{commit({...data,notificationsReadByRole:{...data.notificationsReadByRole,[user.role]:timestamp()}});open('notifications');}} onHelp={()=>open('help')} permissions={p} unread={unread}/><div className="content">{warning}
+    {active==='dashboard'&&<Overview key={user.role} data={data} user={user} permissions={p} onAction={action=>{if(action==='verify')openVerify();else if(action==='transfer'&&p.canTransfer)open('transfer');else if(action==='batch'&&p.canBatch)open('batch');else if(action==='licence'&&p.canLicence)open('licence');else if(action==='issueDrugLicence'&&user.role==='regulator'){navigate('drugLicences');}else if(action==='registerDrug'&&user.role==='regulator'){navigate('drugs');}else navigate(action);}} onDetails={id=>open('medicine',id)}/>}
+    {active==='drugs'&&<DrugRegistryPage data={view} user={user} onRegister={form=>commit(registerDrug(data,user,form),'Drug registered')} onStatus={(id,status)=>commit(setDrugStatus(data,user,id,status),'Drug approval updated')}/>}
+    {active==='drugLicences'&&<DrugLicencesPage data={view} user={user} onIssue={form=>commit(issueDrugLicence(data,user,form),'Drug licence issued')} onChange={(number,action,expiry)=>commit(changeDrugLicence(data,user,number,action,expiry),'Drug licence updated')}/>}
+    {active==='batches'&&<BatchesPage data={view} user={user} onAdd={()=>open('batch')} onDetails={id=>open('medicine',id)}/>}
+    {active==='sales'&&<SalesPage data={view} user={user} onDetails={id=>open('medicine',id)} onSale={id=>commit(dispense(data,user,id),'Individual medicine sale recorded')}/>}
+    {active==='checks'&&<VerificationLogsPage data={view} onVerify={()=>openVerify()}/>}
+    {active==='medicines'&&<MedicinesPage data={view} user={user} canBatch={p.canBatch} onAdd={()=>open('batch')} onVerify={()=>openVerify()} onDetails={id=>open('medicine',id)}/>}
+    {active==='transfers'&&<TransfersPage data={view} user={user} onAdd={()=>open('transfer')} onDetails={id=>open('transferDetail',id)}/>}
+    {active==='licenses'&&p.canLicence&&<LicensesPage data={data} canLicence={p.canLicence} onAdd={()=>open('licence')} onRenew={id=>open('licenceDetail',id)}/>}
+    {active==='partners'&&<PartnersPage data={data} canPartner={p.canPartner} onAdd={()=>open('partner')} onDetails={id=>open('partnerDetail',id)}/>}
+    {active==='audit'&&<AuditPage events={view.events} user={user}/>}
+    {active==='team'&&user.role==='administrator'&&<TeamPage team={data.team} onAdd={()=>open('team')} onEdit={id=>open('teamEdit',id)}/>}
+    {active==='settings'&&user.role==='administrator'&&<SettingsPage key={data.settings.organisation} settings={data.settings} data={data} onSave={settings=>commit(audit({...data,settings},user.name,'Settings updated','Demo workspace preferences','info',[],[],{referenceType:'Workspace settings',referenceId:'workspace',outcome:'Updated',before:{...data.settings},after:{...settings}}),'Settings saved')} onReset={()=>open('reset')}/>}
+    <footer><span><Logo/></span><p>Demo environment · Illustrative data only</p><button className="text-button" onClick={()=>open('help')}>Demo guide & limitations</button></footer></div></main>
+    {verify&&<VerifyDrawer close={()=>setVerify(null)} data={data} initialCode={verify.code} onCheck={onCheck}/>}
+    {modal?.type==='batch'&&<BatchModal data={data} user={user} close={close} onSubmit={form=>add('batch',form)} onDetails={id=>open('medicine',id)} onBatches={()=>navigate('batches')}/>}
+    {['licence','partner','team'].includes(modal?.type)&&<EntryModal key={modal.type} type={modal.type} data={data} user={user} close={close} onSubmit={add} onDetails={id=>open('medicine',id)}/>}
+    {modal?.type==='transfer'&&<UnitTransferModal data={data} user={user} close={close} onSubmit={(id,to,note)=>commit(submitTransfer(data,user,id,to,note),'Transfer created')}/>}
+    {t&&<TransferDetails t={t} user={user} close={close} onResolve={(id,accept)=>commit(resolveTransfer(data,user,id,accept),accept?'Receipt accepted':'Receipt rejected')}/>}
+    {med&&<MedicineDetails m={med} data={data} user={user} close={close} onVerify={openVerify} onDispense={id=>commit(dispense(data,user,id),'Individual medicine sale recorded')}/>}
+    {l&&p.canLicence&&<LicenceDetails l={l} close={close} onRenew={(id,expiry)=>{if(expiry<=dateISO())throw Error('Choose a future date.');if(expiry<=l.expiry)throw Error('Renewal must extend the existing expiry.');commit(audit({...data,licenses:data.licenses.map(x=>x.number===id?{...x,expiry}:x)},user.name,'Licence renewed',id,'licence',[l.holder],[],{referenceType:'Organisation licence',referenceId:id,licenceNumber:id,outcome:'Renewed',before:{expiry:l.expiry,status:licenceStatus(l)},after:{expiry,status:licenceStatus({...l,expiry})}}),'Demo licence renewed');}}/>}
+    {partner&&<Dialog title={partner.name} icon={Building2} close={close}><Details items={[["Type",partner.type],['Location',partner.location],['Licence',partner.licence],['Licence status',data.licenses.find(l=>l.number===partner.licence)?licenceStatus(data.licenses.find(l=>l.number===partner.licence)):'Unverified'],['Units in custody',fmt(view.medicines.filter(m=>m.owner===partner.name).reduce((s,m)=>s+m.units,0))]]}/><h3>Visible demo inventory</h3><div className="result-list">{view.medicines.filter(m=>m.owner===partner.name).slice(0,50).map(m=><button key={m.id} onClick={()=>open('medicine',m.id)}><strong>{m.name}</strong><small>{m.batch} · {fmt(m.units)} units</small></button>)}</div>{!view.medicines.some(m=>m.owner===partner.name)&&<p>No visible medicine units currently held.</p>}</Dialog>}
+    {member&&user.role==='administrator'&&<TeamEdit member={member} close={close} onSave={(email,access,status)=>commit(audit({...data,team:data.team.map(m=>m.email===email?{...m,access,status}:m)},user.name,'Team access updated',email,'team',[],[],{referenceType:'Team member',referenceId:email,outcome:'Updated',before:{access:member.access,status:member.status},after:{access,status}}),'Member updated')}/>}
+    {modal?.type==='search'&&<Dialog title="Global search" icon={Search} close={close}><SearchBox query={modal.id} setQuery={id=>setModal({type:'search',id})} placeholder="Search demo records..."/><p className="drawer-intro">Matching records across permitted registries (up to 60).</p><div className="result-list">{searchResults(modal.id).map(r=><button key={r.type+r.id} onClick={()=>open(r.type,r.id)}><strong>{r.title}</strong><small>{r.label} · {r.id}</small><ChevronRight size={16}/></button>)}</div>{!searchResults(modal.id).length&&<Empty/>}</Dialog>}
+    {modal?.type==='notifications'&&<Dialog title="Demo notifications" icon={Bell} close={close}><p className="drawer-intro">Local alerts, pending handovers and recent activity. No external messages are sent.</p><div className="notice-list">{notifications.map(e=><div key={e.id}><strong>{e.title}</strong><small>{e.detail}{e.at?' · '+timeLabel(e.at):''}</small></div>)}</div>{!notifications.length&&<Empty>No notifications.</Empty>}</Dialog>}
+    {modal?.type==='help'&&<Dialog title="Customer presentation guide" icon={CircleHelp} close={close}><ol className="guide-list"><li>Switch to Government regulator → Drug registry. Register an approved drug.</li><li>Open Drug licences and issue a valid licence for WCK Manufacturing UK and that drug.</li><li>Switch to Manufacturer → Production batches. Register a batch of 5 packs using the matching licence.</li><li>View the individual UUIDs, download a QR label and export the batch UUID list.</li><li>Open Ownership transfers. Select the batch and 2 of its UUIDs; send them directly to GreenCross Pharmacy, or via Northline Distribution.</li><li>Switch to the receiver and accept receipt. Remaining units stay with the sender.</li><li>Switch to Pharmacy → Sales & dispensing. Sell one UUID, leaving the other available.</li><li>Open Public verification and enter the sold UUID to see its licence, manufacturing and custody journey.</li><li>Switch to Regulator to review verification logs and audit history. Admin → Settings resets the demo.</li></ol><div className="form-note"><ShieldCheck size={18}/>All records and roles are simulated. No backend, real medicine authentication, government checks or cross-device synchronization.</div><div className="modal-actions"><button className="secondary" onClick={goPublic}>Public verification</button><button className="primary" onClick={close}>Got it</button></div></Dialog>}
+    {modal?.type==='reset'&&user.role==='administrator'&&<Dialog title="Reset demo data?" icon={RotateCcw} close={close}><p>All changes, verification checks and local activity in this browser will be replaced with fresh illustrative records. This cannot be undone.</p><div className="modal-actions"><button className="secondary" onClick={close}>Cancel</button><button className="primary" onClick={()=>{commit(createSeed(),'Demo reset successfully');setActive('dashboard');close();}}>Reset demo data</button></div></Dialog>}
+    {toast&&<div className="demo-toast" role="status"><CheckCircle2 size={20}/>{toast}<button className="icon-button" aria-label="Dismiss notification" onClick={()=>setToast('')}><X size={16}/></button></div>}
   </div>;
 }
-
-createRoot(document.getElementById('root')).render(<React.StrictMode><App /></React.StrictMode>);
+createRoot(document.getElementById('root')).render(<React.StrictMode><App/></React.StrictMode>);
